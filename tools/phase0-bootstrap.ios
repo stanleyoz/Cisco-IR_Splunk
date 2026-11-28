@@ -1,0 +1,54 @@
+! Phase 0 minimal bootstrap - paste at the IR1101 console (Router> / enable).
+! Goal: get the box on the office LAN and reachable over SSH.
+!
+! STATUS 2026-09-02: applied via console EXCEPT the admin password was set to the
+! literal placeholder "<choose-a-password>" by mistake - the FIX-PASSWORD block
+! below must be run. Gi0/0/0 link up but no DHCP lease yet.
+
+enable
+configure terminal
+
+hostname IR1101-LAB
+ip domain name lab.local
+ip name-server 8.8.8.8
+
+interface GigabitEthernet0/0/0
+ description Uplink to office LAN
+ ip address dhcp
+ no shutdown
+exit
+
+! ---- FIX-PASSWORD (use a REAL password, no angle brackets) ----
+username admin privilege 15 secret <REDACTED-see-.credentials-router-admin.txt>
+! --------------------------------------------------------------
+
+crypto key generate rsa modulus 2048
+ip ssh version 2
+line vty 0 4
+ login local
+ transport input ssh
+exit
+ip http secure-server
+ip http authentication local
+
+iox
+
+end
+write memory
+
+! ---- checks ----
+terminal length 0
+show dhcp lease
+show ip interface brief | include Gig
+show version
+show iox-service
+show inventory
+
+! If NO DHCP lease after ~30s, set a static (pick a free office-LAN address):
+! configure terminal
+!  interface GigabitEthernet0/0/0
+!   no ip address dhcp
+!   ip address 192.168.0.250 255.255.255.0
+!  ip route 0.0.0.0 0.0.0.0 192.168.0.1
+!  end
+! write memory

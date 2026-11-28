@@ -1,0 +1,397 @@
+<title>IR1101 Telemetry Path</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --ink:#0f1417; --panel:#161d21; --panel-2:#1c2429;
+    --paper:#e7ecec; --muted:#8fa0a6; --line:#2b363b; --line-soft:#232d32;
+    --amber:#e0913c; --teal:#4fb6a8; --violet:#a48ee0;
+    --ok:#6fbf7a; --warn:#e0913c;
+    --shadow: 0 1px 0 rgba(0,0,0,.4);
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --ink:#f2f4f4; --panel:#ffffff; --panel-2:#eef1f1;
+      --paper:#161f22; --muted:#5a6a6f; --line:#cfd7d9; --line-soft:#dde3e4;
+      --amber:#a8611c; --teal:#1c7a6c; --violet:#6a54b0;
+      --ok:#2f8f44; --warn:#a8611c;
+      --shadow: 0 1px 0 rgba(0,0,0,.06);
+    }
+  }
+  :root[data-theme="light"]{
+    --ink:#f2f4f4; --panel:#ffffff; --panel-2:#eef1f1;
+    --paper:#161f22; --muted:#5a6a6f; --line:#cfd7d9; --line-soft:#dde3e4;
+    --amber:#a8611c; --teal:#1c7a6c; --violet:#6a54b0;
+    --ok:#2f8f44; --warn:#a8611c;
+    --shadow: 0 1px 0 rgba(0,0,0,.06);
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    background:var(--ink); color:var(--paper);
+    font-family:'IBM Plex Sans', -apple-system, Segoe UI, sans-serif;
+    font-size:15px; line-height:1.55;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:48px 24px 80px;}
+
+  code, .mono, .tok{
+    font-family:'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  header.title-block{
+    display:flex; flex-direction:column; gap:6px;
+    padding-bottom:28px; margin-bottom:36px;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono'; font-size:12px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--muted);
+  }
+  h1{
+    font-size:32px; font-weight:700; margin:0; letter-spacing:-.01em;
+    text-wrap:balance;
+  }
+  .subtitle{color:var(--muted); font-size:15.5px; max-width:62ch; margin-top:4px;}
+  .status-row{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;}
+  .chip{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'IBM Plex Mono'; font-size:11.5px; letter-spacing:.02em;
+    padding:5px 10px; border-radius:3px; border:1px solid var(--line);
+    background:var(--panel); color:var(--muted);
+  }
+  .chip .dot{width:6px; height:6px; border-radius:50%; background:var(--ok); flex:none;}
+
+  h2{
+    font-size:13px; font-weight:600; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--muted); margin:0 0 16px;
+  }
+  section{margin-bottom:52px;}
+
+  /* --- diagram --- */
+  .diagram-frame{
+    border:1px solid var(--line); border-radius:4px; background:var(--panel);
+    overflow-x:auto; box-shadow:var(--shadow);
+  }
+  .diagram-frame svg{display:block; width:100%; height:auto; min-width:900px;}
+  figcaption{color:var(--muted); font-size:13px; margin-top:12px; max-width:74ch;}
+
+  .legend{display:flex; gap:22px; flex-wrap:wrap; margin-top:18px;}
+  .legend-item{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted);}
+  .legend-swatch{width:22px; height:3px; border-radius:2px; flex:none;}
+
+  /* --- reference grid --- */
+  .ref-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(300px,1fr));
+    gap:1px; background:var(--line); border:1px solid var(--line); border-radius:4px;
+    overflow:hidden;
+  }
+  .ref-card{background:var(--panel); padding:18px 20px;}
+  .ref-card h3{
+    font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--muted); margin:0 0 12px;
+  }
+  dl.kv{display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin:0;}
+  dl.kv dt{color:var(--muted); font-size:13px; white-space:nowrap;}
+  dl.kv dd{margin:0; font-family:'IBM Plex Mono'; font-size:13px; text-align:right;}
+
+  /* --- bug callouts --- */
+  .bug-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(320px,1fr)); gap:16px;}
+  .bug{
+    background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--warn);
+    border-radius:3px; padding:18px 20px;
+  }
+  .bug .num{font-family:'IBM Plex Mono'; font-size:11px; color:var(--warn); letter-spacing:.08em;}
+  .bug h3{font-size:15px; font-weight:600; margin:6px 0 8px;}
+  .bug p{color:var(--muted); font-size:13.5px; margin:0 0 8px;}
+  .bug .fix{font-size:13px; color:var(--paper);}
+  .bug .fix b{color:var(--ok); font-weight:600;}
+
+  /* --- phase table --- */
+  table.phases{width:100%; border-collapse:collapse; font-size:13.5px;}
+  table.phases th{
+    text-align:left; font-family:'IBM Plex Mono'; font-size:11px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--muted); font-weight:500;
+    padding:0 12px 10px; border-bottom:1px solid var(--line);
+  }
+  table.phases td{padding:12px; border-bottom:1px solid var(--line-soft); vertical-align:top;}
+  table.phases tr:last-child td{border-bottom:none;}
+  .status-pill{
+    display:inline-flex; align-items:center; gap:5px;
+    font-family:'IBM Plex Mono'; font-size:11px; padding:3px 8px; border-radius:20px;
+    background:var(--panel-2); color:var(--ok); border:1px solid var(--line);
+  }
+  .status-pill .dot{width:5px; height:5px; border-radius:50%; background:var(--ok);}
+
+  footer{
+    margin-top:56px; padding-top:24px; border-top:1px solid var(--line);
+    color:var(--muted); font-size:12.5px;
+  }
+  footer .mono{color:var(--muted);}
+  a{color:var(--teal);}
+</style>
+
+<div class="wrap">
+
+  <header class="title-block">
+    <span class="eyebrow">IR1101 IoT Gateway PoC — System Reference</span>
+    <h1>Meter to dashboard, the actual path</h1>
+    <p class="subtitle">A Cisco IR1101 reads a simulated power meter over Modbus TCP inside its own IOx container, and gets that telemetry to Splunk Enterprise over two relay hops it can't reach directly — with the real ports, tokens, and platform bugs found along the way.</p>
+    <div class="status-row">
+      <span class="chip"><span class="dot"></span>metergw — RUNNING</span>
+      <span class="chip">IOS-XE 17.02.01r</span>
+      <span class="chip">Docker 29.7.2 → ioxclient 1.10.1.0</span>
+      <span class="chip">Splunk 10.2.3</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>System diagram</h2>
+    <figure class="diagram-frame">
+      <svg viewBox="0 0 1320 560" role="img" aria-label="Data flow diagram: a laptop-hosted Modbus TCP meter simulator connects to the IR1101 router's OT segment; the router's iox-metergw Docker container reads the meter over Modbus and publishes over MQTT and Splunk HEC through NAT to gen8i7X1, a laptop which relays both protocols over Tailscale to brannigan, which runs the real MQTT broker and Splunk Enterprise, ending in a live dashboard.">
+
+        <defs>
+          <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--amber)"/>
+          </marker>
+          <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--teal)"/>
+          </marker>
+          <marker id="arrow-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--violet)"/>
+          </marker>
+        </defs>
+
+        <!-- ===== sim-meter ===== -->
+        <rect x="16" y="96" width="150" height="86" rx="3" fill="var(--panel-2)" stroke="var(--line)"/>
+        <text x="91" y="120" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--paper)">sim-meter</text>
+        <text x="91" y="137" text-anchor="middle" font-size="10.5" fill="var(--muted)">gen8i7X1, OT NIC</text>
+        <text x="91" y="154" text-anchor="middle" class="mono" font-size="11" fill="var(--paper)">10.10.10.2:502</text>
+        <text x="91" y="170" text-anchor="middle" font-size="10" fill="var(--muted)">pymodbus TCP server</text>
+
+        <line x1="166" y1="139" x2="204" y2="139" stroke="var(--amber)" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+        <text x="184" y="128" text-anchor="middle" font-size="10" fill="var(--amber)">Modbus TCP</text>
+
+        <!-- ===== Panel 1: IR1101 ===== -->
+        <rect x="204" y="60" width="360" height="430" rx="4" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+        <text x="222" y="86" font-size="13" font-weight="700" fill="var(--paper)">Cisco IR1101</text>
+        <text x="222" y="101" class="mono" font-size="10" fill="var(--muted)">IOS-XE 17.02.01r · Dockerd 18.03.0</text>
+
+        <!-- Fa0/0/1 -->
+        <rect x="222" y="118" width="324" height="42" rx="3" fill="var(--panel-2)" stroke="var(--line)"/>
+        <text x="234" y="135" font-size="11" fill="var(--paper)" font-weight="500">Fa0/0/1 → Vlan1 (OT segment)</text>
+        <text x="234" y="150" class="mono" font-size="10" fill="var(--muted)">10.10.10.1/24 · direct route, no NAT</text>
+
+        <line x1="384" y1="160" x2="384" y2="176" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#arrow-muted)"/>
+
+        <!-- VirtualPortGroup0 -->
+        <rect x="222" y="176" width="324" height="40" rx="3" fill="var(--panel-2)" stroke="var(--line)"/>
+        <text x="234" y="193" font-size="11" fill="var(--paper)" font-weight="500">VirtualPortGroup0</text>
+        <text x="234" y="208" class="mono" font-size="10" fill="var(--muted)">192.168.1.1/24 · DHCP</text>
+
+        <line x1="384" y1="216" x2="384" y2="232" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#arrow-muted)"/>
+
+        <!-- container -->
+        <rect x="222" y="232" width="324" height="156" rx="3" fill="var(--panel-2)" stroke="var(--line)"/>
+        <text x="234" y="252" font-size="11.5" font-weight="600" fill="var(--paper)">iox-metergw</text>
+        <text x="234" y="266" class="mono" font-size="9.5" fill="var(--muted)">Docker/IOx · arm64 · 192.168.1.10</text>
+
+        <rect x="238" y="276" width="292" height="32" rx="3" fill="var(--ink)" stroke="var(--line)"/>
+        <text x="384" y="296" text-anchor="middle" class="mono" font-size="10.5" fill="var(--paper)">modbus_client.py</text>
+
+        <line x1="330" y1="308" x2="290" y2="328" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#arrow-muted)"/>
+        <line x1="440" y1="308" x2="480" y2="328" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#arrow-muted)"/>
+
+        <rect x="238" y="328" width="140" height="40" rx="3" fill="var(--ink)" stroke="var(--teal)" stroke-width="1.2"/>
+        <text x="308" y="345" text-anchor="middle" class="mono" font-size="10" fill="var(--paper)">mqtt_sink.py</text>
+        <text x="308" y="359" text-anchor="middle" font-size="8.5" fill="var(--muted)">paho, connect_async</text>
+
+        <rect x="390" y="328" width="140" height="40" rx="3" fill="var(--ink)" stroke="var(--violet)" stroke-width="1.2"/>
+        <text x="460" y="345" text-anchor="middle" class="mono" font-size="10" fill="var(--paper)">splunk_sink.py</text>
+        <text x="460" y="359" text-anchor="middle" font-size="8.5" fill="var(--muted)">requests, HEC POST</text>
+
+        <line x1="308" y1="368" x2="308" y2="420" stroke="var(--teal)" stroke-width="1.4" marker-end="url(#arrow-teal)"/>
+        <line x1="460" y1="368" x2="460" y2="420" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#arrow-violet)"/>
+
+        <!-- Gi0/0/0 -->
+        <rect x="222" y="420" width="324" height="50" rx="3" fill="var(--panel-2)" stroke="var(--line)"/>
+        <text x="234" y="440" font-size="11" fill="var(--paper)" font-weight="500">Gi0/0/0 — WAN uplink</text>
+        <text x="234" y="456" class="mono" font-size="10" fill="var(--muted)">192.168.0.22 · nat overload</text>
+
+        <!-- ===== Panel 2: gen8i7X1 ===== -->
+        <rect x="640" y="60" width="300" height="430" rx="4" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+        <text x="658" y="86" font-size="13" font-weight="700" fill="var(--paper)">gen8i7X1</text>
+        <text x="658" y="101" class="mono" font-size="10" fill="var(--muted)">dev laptop · has a Tailscale identity</text>
+
+        <rect x="658" y="120" width="264" height="64" rx="3" fill="var(--panel-2)" stroke="var(--teal)" stroke-width="1.2"/>
+        <text x="670" y="141" font-size="11" font-weight="600" fill="var(--paper)">mosquitto — gateway + bridge</text>
+        <text x="670" y="157" class="mono" font-size="10" fill="var(--muted)">0.0.0.0:1883, allow_anonymous</text>
+        <text x="670" y="172" font-size="9.5" fill="var(--muted)">bridges out → brannigan:1883</text>
+
+        <rect x="658" y="204" width="264" height="64" rx="3" fill="var(--panel-2)" stroke="var(--violet)" stroke-width="1.2"/>
+        <text x="670" y="225" font-size="11" font-weight="600" fill="var(--paper)">socat — transparent relay</text>
+        <text x="670" y="241" class="mono" font-size="10" fill="var(--muted)">TCP-LISTEN:8088, fork</text>
+        <text x="670" y="256" font-size="9.5" fill="var(--muted)">no TLS termination, forwards bytes</text>
+
+        <text x="658" y="304" class="mono" font-size="9.5" fill="var(--muted)">systemd: mosquitto, splunk-hec-relay</text>
+        <text x="658" y="320" class="mono" font-size="9.5" fill="var(--paper)">tailscale ip: 100.64.130.9</text>
+
+        <!-- Gi0/0/0 -> gen8i7X1, orthogonal routing -->
+        <path d="M546,434 L590,434 L590,152 L658,152" fill="none" stroke="var(--teal)" stroke-width="1.4" marker-end="url(#arrow-teal)"/>
+        <text x="596" y="143" font-size="10" fill="var(--teal)">MQTT :1883 (NAT)</text>
+
+        <path d="M546,456 L610,456 L610,236 L658,236" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#arrow-violet)"/>
+        <text x="616" y="227" font-size="10" fill="var(--violet)">HTTPS HEC :8088 (NAT)</text>
+
+        <!-- ===== Tailscale boundary ===== -->
+        <line x1="964" y1="70" x2="964" y2="500" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 5"/>
+        <text x="964" y="56" text-anchor="middle" font-size="10" fill="var(--muted)" letter-spacing="0.04em">TAILSCALE-ONLY BEYOND THIS LINE</text>
+        <text x="964" y="516" text-anchor="middle" font-size="9" fill="var(--muted)">gen8i7X1 relays; the router itself has no Tailscale identity</text>
+
+        <!-- ===== Panel 3: brannigan ===== -->
+        <rect x="988" y="60" width="316" height="430" rx="4" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+        <text x="1006" y="86" font-size="13" font-weight="700" fill="var(--paper)">brannigan</text>
+        <text x="1006" y="101" class="mono" font-size="10" fill="var(--muted)">100.81.70.37 · taila277ca.ts.net</text>
+
+        <rect x="1006" y="120" width="280" height="56" rx="3" fill="var(--panel-2)" stroke="var(--teal)" stroke-width="1.2"/>
+        <text x="1018" y="141" font-size="11" font-weight="600" fill="var(--paper)">mosquitto broker</text>
+        <text x="1018" y="157" class="mono" font-size="10" fill="var(--muted)">100.81.70.37:1883 only</text>
+
+        <rect x="1006" y="196" width="280" height="64" rx="3" fill="var(--panel-2)" stroke="var(--violet)" stroke-width="1.2"/>
+        <text x="1018" y="217" font-size="11" font-weight="600" fill="var(--paper)">Splunk HEC</text>
+        <text x="1018" y="233" class="mono" font-size="10" fill="var(--muted)">:8088 → index ot_lab</text>
+        <text x="1018" y="248" font-size="9.5" fill="var(--muted)">token ir1101_metergw · sourcetype modbus:meter</text>
+
+        <line x1="1146" y1="260" x2="1146" y2="288" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#arrow-muted)"/>
+
+        <rect x="1006" y="288" width="280" height="56" rx="3" fill="var(--panel-2)" stroke="var(--ok)" stroke-width="1.2"/>
+        <text x="1018" y="309" font-size="11" font-weight="600" fill="var(--paper)">Dashboard — live</text>
+        <text x="1018" y="325" class="mono" font-size="9.5" fill="var(--muted)">:8008 /app/search/ir1101_meter_telemetry</text>
+
+        <!-- gen8i7X1 -> brannigan -->
+        <line x1="922" y1="152" x2="1006" y2="148" stroke="var(--teal)" stroke-width="1.4" marker-end="url(#arrow-teal)"/>
+        <text x="924" y="140" font-size="10" fill="var(--teal)">bridge, Tailscale</text>
+
+        <line x1="922" y1="236" x2="1006" y2="228" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#arrow-violet)"/>
+        <text x="924" y="222" font-size="10" fill="var(--violet)">TCP relay, Tailscale</text>
+
+      </svg>
+    </figure>
+    <figcaption>Every hop the meter reading takes to become a dashboard point: Modbus read inside the router's own container, out through NAT twice (once per protocol), across Tailscale via gen8i7X1 — the one node in the path with a Tailscale identity — into brannigan's real broker and indexer.</figcaption>
+
+    <div class="legend">
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span>Modbus TCP — meter read</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--teal)"></span>MQTT — telemetry publish</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--violet)"></span>Splunk HEC — telemetry ingest</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--muted)"></span>internal / control flow</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Reference — ports, tokens, versions</h2>
+    <div class="ref-grid">
+      <div class="ref-card">
+        <h3>Router</h3>
+        <dl class="kv">
+          <dt>Model</dt><dd>IR1101, IOS-XE 17.02.01r</dd>
+          <dt>Mgmt</dt><dd>192.168.0.22</dd>
+          <dt>OT segment</dt><dd>10.10.10.1/24</dd>
+          <dt>Container net</dt><dd>192.168.1.0/24</dd>
+          <dt>Resources</dt><dd>custom · cpu 400 · mem 128</dd>
+          <dt>App state</dt><dd>metergw — RUNNING</dd>
+        </dl>
+      </div>
+      <div class="ref-card">
+        <h3>Build toolchain</h3>
+        <dl class="kv">
+          <dt>Docker</dt><dd>29.7.2 (host)</dd>
+          <dt>Old daemon</dt><dd>20.10.24 (dind)</dd>
+          <dt>ioxclient</dt><dd>1.10.1.0</dd>
+          <dt>skopeo</dt><dd>1.21.0</dd>
+          <dt>Image base</dt><dd>python:3.12-alpine</dd>
+        </dl>
+      </div>
+      <div class="ref-card">
+        <h3>MQTT</h3>
+        <dl class="kv">
+          <dt>Topic</dt><dd>sites/lab/ir1101/meter01/telemetry</dd>
+          <dt>Gateway</dt><dd>192.168.0.21:1883</dd>
+          <dt>Broker</dt><dd>100.81.70.37:1883</dd>
+          <dt>QoS</dt><dd>1</dd>
+        </dl>
+      </div>
+      <div class="ref-card">
+        <h3>Splunk</h3>
+        <dl class="kv">
+          <dt>Version</dt><dd>10.2.3</dd>
+          <dt>Index</dt><dd>ot_lab</dd>
+          <dt>Sourcetype</dt><dd>modbus:meter</dd>
+          <dt>HEC relay</dt><dd>192.168.0.21:8088</dd>
+          <dt>Web UI</dt><dd>brannigan:8008 (not 8000)</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Two platform bugs, not config mistakes</h2>
+    <div class="bug-grid">
+      <div class="bug">
+        <div class="num">FOUND WHILE PACKAGING</div>
+        <h3>Modern Docker save vs. 2018 Dockerd</h3>
+        <p><code>docker save</code> on this Docker version unconditionally writes OCI image-layout tarballs. The router's <code>Dockerd 18.03.0</code> only reads the classic v1.2 archive format — install fails, <code>Mandatory layer blobs is missing!</code></p>
+        <p class="fix"><b>Fix:</b> an isolated old Docker daemon (<code>docker:20.10-dind</code>) whose own <code>save</code> still emits the classic format; <code>ioxclient</code>'s image-name flow points at it instead of the host daemon.</p>
+      </div>
+      <div class="bug">
+        <div class="num">FOUND DEBUGGING THE FIRST</div>
+        <h3><code>ioxman</code> drops the first archive layer</h3>
+        <p>Feeding <code>ioxclient</code> a raw docker-archive <em>file</em> (rather than a live image name) makes the router's installer report whatever sits at <code>manifest.json</code>'s <code>Layers[0]</code> as missing — proved with reordering, padding, and structurally-valid dummy layers, all still lost.</p>
+        <p class="fix"><b>Fix:</b> stay on the documented image-name flow (paired with the fix above) instead of the raw-file path — that code path is simply broken on this firmware, across every <code>ioxclient</code> version tested.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Phase status</h2>
+    <table class="phases">
+      <thead>
+        <tr><th>Phase</th><th>Goal</th><th>Result</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="mono">0</td>
+          <td>Console access, network topology, admin credentials</td>
+          <td><span class="status-pill"><span class="dot"></span>done</span></td>
+        </tr>
+        <tr>
+          <td class="mono">1</td>
+          <td>Container reads live meter values over Modbus TCP</td>
+          <td><span class="status-pill"><span class="dot"></span>done — deployed, RUNNING</span></td>
+        </tr>
+        <tr>
+          <td class="mono">2</td>
+          <td>Telemetry reaches an MQTT broker</td>
+          <td><span class="status-pill"><span class="dot"></span>done — live, both ends verified</span></td>
+        </tr>
+        <tr>
+          <td class="mono">3</td>
+          <td>Telemetry reaches Splunk, searchable, on a dashboard</td>
+          <td><span class="status-pill"><span class="dot"></span>done — indexed, dashboarded</span></td>
+        </tr>
+        <tr>
+          <td class="mono">→</td>
+          <td>Production: <code>tailscaled</code> bundled in-container, relays retired</td>
+          <td><span class="status-pill" style="color:var(--muted)"><span class="dot" style="background:var(--muted)"></span>not started</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    Full detail in the repo: <span class="mono">docs/technical-manual.md</span>, <span class="mono">docs/PLAN.md</span>, <span class="mono">docs/mqtt-bridge-setup.md</span>, <span class="mono">docs/splunk-hec-setup.md</span>, <span class="mono">iox-metergw/build.sh</span>. Generated 2026-09-03.
+  </footer>
+
+</div>

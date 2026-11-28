@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+dist/
+.venv/
+.credentials/
+out/
+ioxclient_*.tar.gz

@@ -1,0 +1,117 @@
+<dashboard version="1.1">
+  <label>IR1101 Meter Telemetry</label>
+  <description>Live Modbus meter telemetry from the IR1101 IOx container, via MQTT/Splunk HEC (docs/PLAN.md Phase 3)</description>
+  <row>
+    <panel>
+      <single>
+        <title>Voltage (V)</title>
+        <search>
+          <query>index=ot_lab sourcetype="modbus:meter" | stats latest(measurements.voltage_ln_v) as voltage | fields voltage</query>
+          <earliest>-15m</earliest>
+          <latest>now</latest>
+          <refresh>10s</refresh>
+          <refreshType>delay</refreshType>
+        </search>
+        <option name="numberPrecision">0.0</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Current (A)</title>
+        <search>
+          <query>index=ot_lab sourcetype="modbus:meter" | stats latest(measurements.current_a) as current | fields current</query>
+          <earliest>-15m</earliest>
+          <latest>now</latest>
+          <refresh>10s</refresh>
+          <refreshType>delay</refreshType>
+        </search>
+        <option name="numberPrecision">0.00</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Active Power (kW)</title>
+        <search>
+          <query>index=ot_lab sourcetype="modbus:meter" | stats latest(measurements.active_power_kw) as power | fields power</query>
+          <earliest>-15m</earliest>
+          <latest>now</latest>
+          <refresh>10s</refresh>
+          <refreshType>delay</refreshType>
+        </search>
+        <option name="numberPrecision">0.00</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Energy (kWh, cumulative)</title>
+        <search>
+          <query>index=ot_lab sourcetype="modbus:meter" | stats latest(measurements.energy_kwh) as energy | fields energy</query>
+          <earliest>-15m</earliest>
+          <latest>now</latest>
+          <refresh>10s</refresh>
+          <refreshType>delay</refreshType>
+        </search>
+        <option name="numberPrecision">0.000</option>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <chart>
+        <title>Voltage &amp; Current over time</title>
+        <search>
+          <query>index=ot_lab sourcetype="modbus:meter" | timechart span=10s avg(measurements.voltage_ln_v) as "Voltage (V)" avg(measurements.current_a) as "Current (A)"</query>
+          <earliest>-30m</earliest>
+          <latest>now</latest>
+          <refresh>15s</refresh>
+          <refreshType>delay</refreshType>
+        </search>
+        <option name="charting.chart">line</option>
+        <option name="charting.axisTitleY.text">Voltage / Current</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <chart>
+        <title>Active Power (kW) over time</title>
+        <search>
+          <query>index=ot_lab sourcetype="modbus:meter" | timechart span=10s avg(measurements.active_power_kw) as "Active Power (kW)"</query>
+          <earliest>-30m</earliest>
+          <latest>now</latest>
+          <refresh>15s</refresh>
+          <refreshType>delay</refreshType>
+        </search>
+        <option name="charting.chart">line</option>
+      </chart>
+    </panel>
+    <panel>
+      <chart>
+        <title>Energy (kWh) — cumulative meter reading</title>
+        <search>
+          <query>index=ot_lab sourcetype="modbus:meter" | timechart span=10s max(measurements.energy_kwh) as "Energy (kWh)"</query>
+          <earliest>-30m</earliest>
+          <latest>now</latest>
+          <refresh>15s</refresh>
+          <refreshType>delay</refreshType>
+        </search>
+        <option name="charting.chart">line</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <chart>
+        <title>Power Factor &amp; Frequency over time</title>
+        <search>
+          <query>index=ot_lab sourcetype="modbus:meter" | timechart span=10s avg(measurements.power_factor) as "Power Factor" avg(measurements.frequency_hz) as "Frequency (Hz)"</query>
+          <earliest>-30m</earliest>
+          <latest>now</latest>
+          <refresh>15s</refresh>
+          <refreshType>delay</refreshType>
+        </search>
+        <option name="charting.chart">line</option>
+      </chart>
+    </panel>
+  </row>
+</dashboard>

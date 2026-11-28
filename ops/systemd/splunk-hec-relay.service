@@ -1,0 +1,16 @@
+[Unit]
+Description=IR1101 PoC - transparent TCP relay, local:8088 -> brannigan Splunk HEC
+Documentation=file:///home/stan/projects/IR1101/docs/splunk-hec-setup.md
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=stan
+Group=stan
+ExecStart=/usr/bin/socat TCP-LISTEN:8088,fork,reuseaddr TCP:100.81.70.37:8088
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

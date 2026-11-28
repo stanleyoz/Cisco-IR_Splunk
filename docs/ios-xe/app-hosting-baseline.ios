@@ -1,0 +1,108 @@
+! =====================================================================
+!  IR1101 - IOx application hosting baseline for the metergw container
+!  Apply after Phase 0.  Default = topology A (see docs/PLAN.md):
+!
+!    Gi0/0/0  -> office LAN by DHCP  (WAN / uplink / management)   [ip nat outside]
+!    Vlan1    -> 10.10.10.1/24, direct cable to laptop eth1 10.10.10.2
+!                = isolated segment for the Modbus sim
+!    Container-> VirtualPortGroup0 192.168.1.0/24, DHCP, NAT out Gi0/0/0
+!
+!  Container reaches the sim (10.10.10.2) by normal routing VPG0<->Vlan1
+!  (no NAT for that path - see the deny line in NAT-IOX).
+! =====================================================================
+
+configure terminal
+
+! --- uplink / WAN / management ------------------------------------
+interface GigabitEthernet0/0/0
+ description Uplink to office LAN (DHCP)
+ ip address dhcp
+ ip nat outside
+ no shutdown
+exit
+! DHCP gives us a default route. Prefer a DHCP reservation for this MAC
+! so the management IP is stable. Static alternative:
+!  interface GigabitEthernet0/0/0
+!   ip address 192.168.0.250 255.255.255.0
+!  ip route 0.0.0.0 0.0.0.0 192.168.0.1
+
+! --- isolated segment for the Modbus sim (topology A) --------------
+! Vlan1 already contains Fa0/0/1-4 as access ports by default.
+interface Vlan1
+ description OT segment - laptop runs the Modbus TCP sim here
+ ip address 10.10.10.1 255.255.255.0
+ no shutdown
+exit
+! Topology B (single-NIC laptop): skip Vlan1 addressing, put the sim on
+! the office LAN, and set MODBUS_HOST to the laptop's LAN IP instead.
+
+! --- container-side L3 interface ---------------------------------
+interface VirtualPortGroup0
+ description IOx container network
+ ip address 192.168.1.1 255.255.255.0
+ ip nat inside
+ no shutdown
+exit
+
+! --- DHCP for the container -------------------------------------
+ip dhcp excluded-address 192.168.1.1 192.168.1.9
+ip dhcp pool iox-pool
+ network 192.168.1.0 255.255.255.0
+ default-router 192.168.1.1
+ dns-server 8.8.8.8
+ lease 0 2
+exit
+
+! --- NAT: container -> internet, but NOT container -> sim -------
+ip access-list extended NAT-IOX
+ deny   ip 192.168.1.0 0.0.0.255 10.10.10.0 0.0.0.255
+ permit ip 192.168.1.0 0.0.0.255 any
+exit
+ip nat inside source list NAT-IOX interface GigabitEthernet0/0/0 overload
+
+! --- attach the container to VPG0 ------------------------------
+app-hosting appid metergw
+ app-vnic gateway0 virtualportgroup 0 guest-interface 0
+ ! Static IP (optional, keeps the address predictable):
+ !  guest-ipaddress 192.168.1.10 netmask 255.255.255.0
+ ! Pass config to the app as env vars:
+ !  app-resource docker
+ !   run-opts 1 "-e MODBUS_HOST=10.10.10.2 -e POLL_INTERVAL=5"
+exit
+
+end
+write memory
+
+! =====================================================================
+!  ON THE LAPTOP (topology A): add a route back to the container subnet
+!  so the sim's replies find their way home.
+!
+!    sudo ip route add 192.168.1.0/24 via 10.10.10.1 dev eth1
+!
+!  (persist it in your netplan / NetworkManager connection)
+! =====================================================================
+
+! =====================================================================
+!  Install / run the app  (after ./build.sh -> dist/metergw.tar.gz,
+!  copied to the router with scp to flash:)
+! =====================================================================
+!  app-hosting install appid metergw package flash:metergw.tar.gz
+!  app-hosting activate appid metergw
+!  app-hosting start appid metergw
+!
+!  show app-hosting list
+!  show app-hosting detail appid metergw
+!  app-hosting connect appid metergw session      ! shell into the container
+!
+!  Update cycle:
+!  app-hosting stop appid metergw
+!  app-hosting deactivate appid metergw
+!  app-hosting uninstall appid metergw
+!  (then install the new .tar.gz)
+! =====================================================================
+
+! --- Optional: from the container, quick connectivity checks ------
+!  app-hosting connect appid metergw session
+!   / # ping 10.10.10.2        ! the sim host
+!   / # ping 8.8.8.8           ! internet (Phases 2-3)
+!   / # nc -zv <broker> 8883

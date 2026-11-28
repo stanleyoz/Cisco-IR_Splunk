@@ -1,0 +1,24 @@
+[Unit]
+Description=IR1101 PoC - simulated Modbus TCP power meter (sim-meter)
+Documentation=file:///home/stan/projects/IR1101/sim-meter/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=stan
+Group=stan
+WorkingDirectory=/home/stan/projects/IR1101/sim-meter
+ExecStart=/home/stan/projects/IR1101/sim-meter/.venv/bin/python3 sim_meter.py
+Restart=always
+RestartSec=5
+
+# Binds :502 (privileged) without running as root or setcap'ing the
+# shared system python — the capability is granted only to this
+# service's process.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

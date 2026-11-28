@@ -1,0 +1,55 @@
+# iox-metergw IOx package descriptor — DESIGN-INTENT REFERENCE ONLY, not a
+# build input.
+#
+# Confirmed 2026-09-03 (docs/technical-manual.md §2.2): `ioxclient docker
+# package <image> <outdir>` always introspects the built image directly and
+# GENERATES its own package.yaml into out/ — it does not read or merge this
+# file. out/package.yaml (git-ignored, produced fresh by build.sh) is the
+# only descriptor that actually ships inside out/iox-metergw.tar.
+#
+# This file exists purely so the *intended* resource limits/network
+# binding are reviewable and version-controlled. If they ever need to
+# differ from ioxclient's auto-generated defaults, that's done via IOS-XE's
+# own `app-hosting` resource-profile controls at install/activate time on
+# the router — NOT by hand-editing a generated package.yaml (that breaks
+# the envelope's checksum, see the §2.2 "Correction" note).
+
+descriptor-schema-version: "2.7"
+
+info:
+  name: iox-metergw
+  description: "Modbus TCP meter reader -> MQTT/Splunk gateway (IR1101 PoC)"
+  version: "0.1.0"
+  author-link: "https://curtin.edu.au"
+  author-name: "ICP"
+
+app:
+  cpuarch: "aarch64"
+  type: docker
+
+  resources:
+    # Whole-device IOx budget is ~862MB RAM / ~1 vCPU shared across ALL
+    # apps (docs/PLAN.md §1) — this is the only app, but stay well under
+    # the ceiling rather than claim all of it.
+    profile: c1.small
+    cpu: 800          # cpu-units, out of ~1000 available
+    memory: 512        # MB
+
+    network:
+      - interface-name: eth0
+        network-name: iox-data-network0   # binds to VirtualPortGroup0's DHCP pool
+
+  startup:
+    rootfs: rootfs.tar
+    target-config:
+      run-opts-file: run.opts
+      # Phase 1 env defaults — see app/config.py. Overridden per phase via
+      # `app-hosting appid metergw` app-vnic/app-resource env config in
+      # docs/ios-xe/app-hosting-baseline.ios, not by rebuilding the image.
+      env-vars:
+        MODBUS_HOST: "10.10.10.2"
+        MODBUS_PORT: "502"
+        POLL_INTERVAL_S: "2"
+        DEVICE_ID: "sim-meter-01"
+        MQTT_ENABLED: "false"
+        SPLUNK_ENABLED: "false"

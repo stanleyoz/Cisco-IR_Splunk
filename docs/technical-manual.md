@@ -756,6 +756,36 @@ eliminate this class of risk, since Splunk itself would still need to be up
 on whatever host it lives on; it only removes gen8i7X1 as an additional
 link that can fail independently of both endpoints.
 
+### 6.2 gen8i7X1 process hardening — sim-meter + HEC relay as systemd services (2026-11-28)
+
+A routine systems check found `sim_meter.py` had silently stopped at some
+point between sessions (no process, `show interfaces FastEthernet0/0/1` on
+the router showing zero input rate — no Modbus traffic at all), and the
+`socat` HEC relay had been observed running as 2–3 duplicate processes
+across separate checks. Neither had ever been anything more than a bare
+process started by hand in a terminal that eventually closed — no
+supervision, no auto-restart, no protection against duplicates.
+
+Fixed by writing proper systemd units: `ops/systemd/sim-meter.service` and
+`ops/systemd/splunk-hec-relay.service` (see `ops/systemd/README.md` for the
+full install steps). Both:
+
+- Run as `stan`, not root.
+- `sim-meter.service` binds the privileged `:502` via
+  `AmbientCapabilities=CAP_NET_BIND_SERVICE` scoped to that one service's
+  process, instead of running as root or `setcap`-ing the shared system
+  `python3` binary (which `.venv/bin/python3` symlinks to, and which would
+  grant the capability to every process using it, not just this one).
+- `Restart=always` — a crash, or a brannigan-side outage like §6.1, no
+  longer requires a manual restart.
+
+Installed and verified live on gen8i7X1: both services `active`/`enabled`,
+single listener each on `:502` and `:8088` (no duplicates), running as
+`stan`. End-to-end check via `mosquitto_sub -h localhost -t '#'` caught
+live telemetry on `sites/lab/ir1101/meter01/telemetry` with current
+timestamps and changing values — confirms `iox-metergw` is still polling
+the now-supervised `sim-meter` correctly after the cutover.
+
 ---
 
 ## Appendices

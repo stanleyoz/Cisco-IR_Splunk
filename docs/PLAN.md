@@ -84,6 +84,16 @@ red herring). Both fixed, full pipeline re-verified end-to-end with live
 data. Nothing in the design changed. Full writeup:
 `docs/technical-manual.md` §6.1.
 
+**2026-11-28 — gen8i7X1 hardening + GitHub.** `sim_meter.py` and the
+`socat` HEC relay were still bare hand-started processes with no
+supervision — systems checks had already caught `sim_meter.py` silently
+dying and the relay duplicating. Both are now systemd services
+(`ops/systemd/`), installed and verified live: single listener each on
+`:502`/`:8088`, running as `stan`, `Restart=always`. Full writeup:
+`docs/technical-manual.md` §6.2. Separately, this repo was git-initialized
+for the first time and pushed to GitHub:
+`https://github.com/stanleyoz/Cisco-IR_Splunk` (private).
+
 ## Goal
 
 Run code on a Cisco Catalyst IR1101 that:

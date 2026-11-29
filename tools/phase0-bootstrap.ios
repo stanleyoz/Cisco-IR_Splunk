@@ -19,7 +19,12 @@ interface GigabitEthernet0/0/0
 exit
 
 ! ---- FIX-PASSWORD (use a REAL password, no angle brackets) ----
-username admin privilege 15 secret <REDACTED-see-.credentials-router-admin.txt>
+! The password originally used here was committed in plaintext to this
+! file by mistake. It has since been superseded by a later reset (see
+! .credentials/router-admin.txt, gitignored, not in this repo) and was
+! redacted here on 2026-11-30. Pick your own password when reusing this
+! bootstrap script.
+username admin privilege 15 secret <CHOOSE-A-PASSWORD>
 ! --------------------------------------------------------------
 
 crypto key generate rsa modulus 2048
